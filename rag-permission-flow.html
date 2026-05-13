@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>RAG 权限控制流程图</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 40px 20px;
+    }
+    h1 {
+      text-align: center;
+      font-size: 22px;
+      margin-bottom: 8px;
+      color: #f8fafc;
+      letter-spacing: 1px;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 40px;
+    }
+
+    .flow-wrap {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    /* ── 节点通用 ── */
+    .node {
+      border-radius: 10px;
+      padding: 12px 20px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      position: relative;
+    }
+    .node .desc {
+      font-size: 11px;
+      font-weight: 400;
+      margin-top: 4px;
+      opacity: .85;
+    }
+
+    /* 颜色主题 */
+    .node-start   { background:#1e40af; border:2px solid #3b82f6; color:#bfdbfe; }
+    .node-layer1  { background:#065f46; border:2px solid #10b981; color:#a7f3d0; }
+    .node-layer2  { background:#7c2d12; border:2px solid #f97316; color:#fed7aa; }
+    .node-layer3  { background:#4c1d95; border:2px solid #a78bfa; color:#ede9fe; }
+    .node-ok      { background:#166534; border:2px solid #22c55e; color:#bbf7d0; }
+    .node-deny    { background:#7f1d1d; border:2px solid #ef4444; color:#fecaca; }
+    .node-audit   { background:#1e3a5f; border:2px solid #38bdf8; color:#bae6fd; }
+    .node-doc     { background:#3b1f6e; border:2px solid #c084fc; color:#f3e8ff; }
+    .node-warn    { background:#78350f; border:2px solid #fbbf24; color:#fef3c7; }
+
+    /* ── 箭头 ── */
+    .arrow {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 36px;
+      position: relative;
+    }
+    .arrow::after {
+      content: "";
+      display: block;
+      width: 2px;
+      height: 100%;
+      background: #475569;
+    }
+    .arrow-head {
+      position: absolute;
+      bottom: 0;
+      width: 0;
+      height: 0;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-top: 10px solid #475569;
+    }
+    .arrow-label {
+      position: absolute;
+      right: calc(50% + 12px);
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 11px;
+      color: #94a3b8;
+      white-space: nowrap;
+    }
+    .arrow-label-right {
+      position: absolute;
+      left: calc(50% + 12px);
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 11px;
+      color: #94a3b8;
+      white-space: nowrap;
+    }
+
+    /* ── 分叉行 ── */
+    .fork-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0;
+      position: relative;
+    }
+    .fork-center { flex: 1; }
+    .fork-side   { flex: 0 0 220px; }
+    .fork-connector {
+      display: flex;
+      align-items: center;
+      padding-top: 30px;
+    }
+    .h-line {
+      height: 2px;
+      background: #475569;
+      flex: 1;
+    }
+    .v-down {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .v-down-line {
+      width: 2px;
+      background: #475569;
+      flex: 1;
+      min-height: 30px;
+    }
+
+    /* ── 层标签 ── */
+    .layer-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      letter-spacing: .5px;
+    }
+    .badge-1 { background:#064e3b; color:#6ee7b7; border:1px solid #10b981; }
+    .badge-2 { background:#431407; color:#fb923c; border:1px solid #f97316; }
+    .badge-3 { background:#2e1065; color:#c4b5fd; border:1px solid #a78bfa; }
+
+    /* ── 入库流程 ── */
+    .ingest-section {
+      border: 1px dashed #334155;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 40px;
+    }
+    .ingest-title {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #94a3b8;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+    }
+    .ingest-row {
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+    .ingest-arrow {
+      flex: 0 0 40px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+    .ingest-arrow::before {
+      content: "";
+      display: block;
+      width: 100%;
+      height: 2px;
+      background: #475569;
+    }
+    .ingest-arrow-head {
+      position: absolute;
+      right: 0;
+      width: 0;
+      height: 0;
+      border-top: 6px solid transparent;
+      border-bottom: 6px solid transparent;
+      border-left: 8px solid #475569;
+    }
+    .ingest-node { flex: 1; }
+
+    /* ── 错误方案 ── */
+    .wrong-section {
+      border: 1px dashed #7f1d1d;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 40px;
+    }
+    .wrong-title {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f87171;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+    }
+    .wrong-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+    .wrong-item {
+      flex: 1;
+      max-width: 260px;
+      background: #450a0a;
+      border: 1px solid #b91c1c;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12px;
+    }
+    .wrong-item .title { font-weight: 700; color: #fca5a5; margin-bottom: 6px; }
+    .wrong-item .reason { color: #fecaca; line-height: 1.6; }
+
+    /* ── 主流程 ── */
+    .main-section { }
+
+    /* ── 最佳实践 ── */
+    .best-section {
+      margin-top: 40px;
+      border: 1px dashed #1e3a5f;
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .best-title {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #7dd3fc;
+      margin-bottom: 16px;
+      letter-spacing: 1px;
+    }
+    .best-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .best-item {
+      background: #0c2340;
+      border: 1px solid #1d4ed8;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: #bae6fd;
+      text-align: center;
+      min-width: 140px;
+    }
+    .best-item .icon { font-size: 18px; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+<div class="flow-wrap">
+
+  <h1>企业 RAG 权限控制 · 生产级方案流程图</h1>
+  <p class="subtitle">核心原则：不拆原文档，拆索引 + 拆权限，把权限前置到检索层</p>
+
+  <!-- ═══════════ 文档入库流程 ═══════════ -->
+  <div class="ingest-section">
+    <div class="ingest-title">📥 文档入库阶段（离线）</div>
+    <div class="ingest-row">
+      <div class="ingest-node node node-doc" style="text-align:center">
+        原始文档<br><span class="desc">保持完整不拆分</span>
+      </div>
+      <div class="ingest-arrow"><div class="ingest-arrow-head"></div></div>
+      <div class="ingest-node node node-doc">
+        文本切块（Chunking）<br><span class="desc">按段落/语义切分</span>
+      </div>
+      <div class="ingest-arrow"><div class="ingest-arrow-head"></div></div>
+      <div class="ingest-node node node-layer2">
+        打权限元数据标签<br><span class="desc">密级 · 部门 · 角色 · 项目 · 租户</span>
+      </div>
+      <div class="ingest-arrow"><div class="ingest-arrow-head"></div></div>
+      <div class="ingest-node node node-doc">
+        向量化 + 存储<br><span class="desc">chunk向量 + 元数据 一起入库</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ 错误方案 ═══════════ -->
+  <div class="wrong-section">
+    <div class="wrong-title">⛔ 绝对不能用的错误方案</div>
+    <div class="wrong-row">
+      <div class="wrong-item">
+        <div class="title">❌ 后置过滤（先查再删）</div>
+        <div class="reason">数据访问已发生，过不了安全审计；top-k 被无权内容占满，回答质量下降</div>
+      </div>
+      <div class="wrong-item">
+        <div class="title">❌ 依赖大模型做权限判断</div>
+        <div class="reason">只要敏感内容进了上下文，模型迟早泄露；本质是自杀式设计</div>
+      </div>
+      <div class="wrong-item">
+        <div class="title">❌ 拆分原文档</div>
+        <div class="reason">维护成本极高，更新困难，极易出现版本混乱和内容不一致</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ 主流程 ═══════════ -->
+  <div class="main-section">
+
+    <!-- 用户发起请求 -->
+    <div class="node node-start" style="margin:0 auto;max-width:320px">
+      👤 用户发起问答请求
+      <div class="desc">携带 JWT Token</div>
+    </div>
+
+    <!-- ─── 第一层 ─── -->
+    <div class="arrow">
+      <div class="arrow-head"></div>
+    </div>
+
+    <div style="text-align:center;margin-bottom:8px">
+      <span class="layer-badge badge-1">第一层：接入层 · 身份识别</span>
+    </div>
+    <div class="node node-layer1" style="margin:0 auto;max-width:480px">
+      解析 JWT Token，提取完整权限上下文
+      <div class="desc">用户ID · 角色 · 部门 · 安全级别 · 项目ID · 租户ID</div>
+    </div>
+
+    <!-- 分叉：身份验证 -->
+    <div style="display:flex;justify-content:center;align-items:flex-start;margin-top:0">
+      <div style="flex:1;max-width:400px">
+        <div class="arrow">
+          <div class="arrow-label">✅ 身份合法</div>
+          <div class="arrow-head"></div>
+        </div>
+      </div>
+      <div style="flex:0 0 180px;padding-top:18px;padding-left:12px">
+        <div style="display:flex;align-items:center">
+          <div style="height:2px;width:60px;background:#475569"></div>
+          <div style="margin-left:8px;font-size:11px;color:#94a3b8">❌ Token无效/过期</div>
+        </div>
+        <div style="margin-left:60px;margin-top:8px">
+          <div class="node node-deny" style="font-size:12px;padding:8px 12px">
+            拒绝请求<br><span class="desc">返回 401 未授权</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── 第二层 ─── -->
+    <div style="text-align:center;margin-bottom:8px;margin-top:4px">
+      <span class="layer-badge badge-2">第二层：检索层 · 前置权限过滤（核心）</span>
+    </div>
+    <div class="node node-layer2" style="margin:0 auto;max-width:560px">
+      根据用户权限，自动构造向量数据库过滤条件
+      <div class="desc">metadata.dept == 用户部门 AND metadata.level &lt;= 用户密级 AND ...</div>
+    </div>
+
+    <div class="arrow">
+      <div class="arrow-head"></div>
+    </div>
+
+    <div class="node node-layer2" style="margin:0 auto;max-width:560px;background:#6c2802">
+      向量数据库：先过滤，再计算相似度
+      <div class="desc">无权 chunk 直接排除，永不进入召回池 → 只在授权子集中做语义检索</div>
+    </div>
+
+    <!-- 分叉：有无结果 -->
+    <div style="display:flex;justify-content:center;align-items:flex-start;margin-top:0">
+      <div style="flex:1;max-width:400px">
+        <div class="arrow">
+          <div class="arrow-label">✅ 召回授权 chunk</div>
+          <div class="arrow-head"></div>
+        </div>
+      </div>
+      <div style="flex:0 0 200px;padding-top:18px;padding-left:12px">
+        <div style="display:flex;align-items:center">
+          <div style="height:2px;width:60px;background:#475569"></div>
+          <div style="margin-left:8px;font-size:11px;color:#94a3b8">❌ 无授权结果</div>
+        </div>
+        <div style="margin-left:60px;margin-top:8px">
+          <div class="node node-warn" style="font-size:12px;padding:8px 12px">
+            返回友好提示<br><span class="desc">暂无权限访问相关内容</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── 第三层 ─── -->
+    <div style="text-align:center;margin-bottom:8px;margin-top:4px">
+      <span class="layer-badge badge-3">第三层：生成层 · 兜底校验</span>
+    </div>
+    <div class="node node-layer3" style="margin:0 auto;max-width:560px">
+      二次全量比对：逐条校验每个 chunk 的元数据 vs 用户权限
+      <div class="desc">防止前两层配置错误或边界情况，作为最后一道防线</div>
+    </div>
+
+    <!-- 分叉：二次校验 -->
+    <div style="display:flex;justify-content:center;align-items:flex-start;margin-top:0">
+      <div style="flex:1;max-width:400px">
+        <div class="arrow">
+          <div class="arrow-label">✅ 全部合规</div>
+          <div class="arrow-head"></div>
+        </div>
+      </div>
+      <div style="flex:0 0 220px;padding-top:18px;padding-left:12px">
+        <div style="display:flex;align-items:center">
+          <div style="height:2px;width:60px;background:#475569"></div>
+          <div style="margin-left:8px;font-size:11px;color:#94a3b8">❌ 发现越权内容</div>
+        </div>
+        <div style="margin-left:60px;margin-top:8px">
+          <div class="node node-deny" style="font-size:12px;padding:8px 12px">
+            直接拒绝回答<br><span class="desc">敏感信息不传给大模型</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="node node-layer3" style="margin:0 auto;max-width:480px;background:#1e0a3c">
+      组装上下文 → 调用大模型生成回答
+      <div class="desc">+ 敏感词过滤 + 数据脱敏处理</div>
+    </div>
+
+    <div class="arrow">
+      <div class="arrow-head"></div>
+    </div>
+
+    <div class="node node-ok" style="margin:0 auto;max-width:320px">
+      ✅ 返回安全的回答给用户
+    </div>
+
+    <div class="arrow">
+      <div class="arrow-head"></div>
+    </div>
+
+    <!-- 审计 -->
+    <div class="node node-audit" style="margin:0 auto;max-width:480px">
+      📋 全链路审计日志
+      <div class="desc">记录：谁 · 何时 · 查了什么 · 返回了什么 → 满足企业合规要求</div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════ 最佳实践 ═══════════ -->
+  <div class="best-section">
+    <div class="best-title">💡 额外最佳实践</div>
+    <div class="best-row">
+      <div class="best-item">
+        <div class="icon">🔑</div>
+        权限元数据多维组合<br><span style="color:#7dd3fc">角色+部门+项目+密级</span>
+      </div>
+      <div class="best-item">
+        <div class="icon">⚡</div>
+        动态权限实时同步<br><span style="color:#7dd3fc">只更新元数据，无需重建向量</span>
+      </div>
+      <div class="best-item">
+        <div class="icon">🏢</div>
+        多租户物理隔离<br><span style="color:#7dd3fc">SaaS 场景数据完全独立</span>
+      </div>
+      <div class="best-item">
+        <div class="icon">🔒</div>
+        最小权限原则<br><span style="color:#7dd3fc">只给完成工作的最小授权</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
